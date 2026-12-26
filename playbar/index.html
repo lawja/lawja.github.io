@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlayBar for Mac</title>
+<meta name="description" content="PlayBar puts the Apple Music song you're playing in your Mac's menu bar, with controls.">
+<link rel="canonical" href="https://lawja.sh/playbar/">
+<meta property="og:title" content="PlayBar for Mac">
+<meta property="og:description" content="Your music, in your menu bar.">
+<meta property="og:image" content="https://lawja.sh/playbar/icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{color-scheme:dark;--night:#151b2b;--dusk:#2a3040;--cloud:#465a88;--ice:#a9cdef;--rope:#e6e7ed;--ink:#f4f4f8;--soft:#aab3c8;--line:#353e54;--bg:var(--night)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,.name{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5.4vw,60px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(30px,4vw,44px);font-weight:800;letter-spacing:-.015em}
+p{margin:0}a{color:inherit}
+.band{padding:clamp(56px,8vw,112px) max(5vw,20px)}
+.wrap{max-width:1120px;margin:auto}
+:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
+
+/* Hero: the icon, drawn as the page. Its ribbon runs on to both edges. */
+.hero{position:relative;overflow:clip;text-align:center;background:linear-gradient(var(--dusk),var(--night) 60%);padding-bottom:clamp(56px,7vw,92px)}
+.top{position:relative;display:flex;justify-content:space-between;align-items:center;padding:18px max(5vw,20px)}
+.name{font-weight:800;font-size:21px}
+.cloud{position:absolute;width:clamp(170px,27vw,400px);height:auto;pointer-events:none}
+.c1{left:0;top:0}.c2{right:0;top:64px}.c3{left:0;bottom:0}.c4{right:0;bottom:0}
+.scene{position:relative;width:clamp(440px,60vw,800px);aspect-ratio:1254/660;left:50%;transform:translateX(-50%)}
+.scene svg{display:block;width:100%;height:100%;overflow:visible}
+.scene .bars rect{transform-box:fill-box;transform-origin:center}
+.copy{position:relative;padding:clamp(4px,1vw,14px) 20px 0;display:grid;gap:18px;justify-items:center}
+.copy p{color:#cbd2e2;font-size:19px;max-width:34em;text-wrap:balance}
+.get{display:inline-flex;align-items:center;min-height:54px;padding:0 28px;border-radius:27px;background:var(--ice);color:#111828;font-weight:700;font-size:18px;text-decoration:none;transition:background .15s}
+.get:hover{background:#c9e1f8}
+.fine{font-size:14px;color:var(--soft)}
+
+/* A real macOS screenshot (wallpaper, menus, status icons) with a live PlayBar on top. Sizes are real points. */
+.more{background:var(--ice);color:#111828;overflow:clip}
+.more h2{font-size:clamp(30px,2.550vw,44px);white-space:nowrap}
+.more{padding:clamp(44px,4.500vw,76px) max(3vw,20px)}
+.two{max-width:none;display:grid;grid-template-columns:calc(min(54vw,864px) - max(3vw,20px)) minmax(0,1fr);gap:clamp(28px,3.400vw,60px);align-items:center}
+/* 14-inch MacBook Pro, drawn in the screen's own points: 1060 x 688 screen, 1216 wide with the base */
+.lap{--k:.7;position:relative;width:calc(1216px*var(--k));height:calc(776px*var(--k));filter:drop-shadow(0 calc(26px*var(--k)) calc(22px*var(--k)) #1b375566)}
+.body{position:absolute;left:0;top:0;width:100%;height:auto;display:block}
+.mac{position:absolute;left:calc(78px*var(--k));top:calc(17px*var(--k));width:calc(1060px*var(--k));height:calc(688px*var(--k));border-radius:calc(15px*var(--k)) calc(15px*var(--k)) 0 0;overflow:hidden;background:#2a1a9c}
+.desk{position:absolute;left:0;top:0;width:1060px;height:688px;transform:scale(var(--k));transform-origin:0 0;background:url(wallpaper.jpg) 0 0/cover;color:#fff;font:13px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+:where(.mac) button{all:unset;box-sizing:border-box;cursor:default}
+.mac button:focus-visible,.bar:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.mb{position:absolute;inset:0 0 auto;height:33px;z-index:5;white-space:nowrap;background:#0a0818b8;backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 .5px 0 #ffffff38,0 3px 12px #0005}
+.notch{left:466px;width:128px;height:32px;background:#000;border-radius:0 0 11px 11px}
+.notch i{position:absolute;left:60px;top:10px;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#33476e,#0c1120 60%,#050608)}
+.notch::before,.notch::after{content:"";position:absolute;top:0;width:6px;height:6px;background:radial-gradient(circle at 0 100%,#0000 5.500px,#000 6px);left:-6px}
+.notch::after{left:auto;right:-6px;transform:scaleX(-1)}
+.mb>*{position:absolute;top:0}.mb>img{height:33px;width:auto}
+#item{right:157px}.item{width:307px;height:33px}
+.item>*{position:absolute}
+#clock{right:14px;line-height:33px;font-weight:500;white-space:pre}
+.st{right:83px}
+.small #item{right:4px}.small .st,.small #clock{display:none}
+.art{left:14.500px;top:7px;width:19px;height:19px;border-radius:3px;overflow:hidden}.art svg,.art img,.cov svg,.cov img{width:100%;height:100%;display:block}
+.txt{left:41.900px;top:5.500px;width:98px;height:17px;overflow:hidden;white-space:nowrap;line-height:17px;mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.song{font-weight:700}.artist{opacity:.6;margin-left:5px}
+.ctl{left:139px;top:4px;display:flex}.ctl button{width:25.600px;height:19px;display:grid;place-items:center}
+.ctl svg{width:19.500px;height:19.500px;fill:#fff}
+.side{left:216px;top:5px;display:flex}.side button{width:27px;height:24px;display:grid;place-items:center}
+.side svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.65}
+.fav.on svg{fill:#fff;opacity:1}
+.mac .press{opacity:.5}
+.bar{left:41.900px;top:19px;width:170px;height:10px;display:block;touch-action:none}
+.pop{position:absolute;top:37px;border-radius:13px;background:#26233ad9;backdrop-filter:blur(30px) saturate(1.6);-webkit-backdrop-filter:blur(30px) saturate(1.6);box-shadow:0 0 0 .5px #000a,inset 0 0 0 .5px #ffffff40,0 10px 30px #0006;padding:5px;z-index:7}
+#menu{width:200px}#outs{width:250px;padding:12px 8px 8px}
+.win[hidden],.pop[hidden]{display:none}
+.pop button{display:flex;align-items:center;gap:9px;width:100%;height:24px;padding:0 10px;border-radius:8px}
+.pop button:hover,.pop .hot{background:#1a6dff}
+.pop i{font-style:normal;margin-left:auto;opacity:.55}
+.pop hr{border:0;border-top:1px solid #ffffff26;margin:5px 10px}
+.pop h4{margin:4px 6px 5px;font-size:12px;opacity:.6;font-weight:600}
+#outs button{height:34px;padding:0 6px}#outs button.t{height:26px}
+#outs .ic{width:26px;height:26px;border-radius:50%;background:#ffffff26;display:grid;place-items:center}
+#outs .sel .ic{background:#0a7aff}
+#outs svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round}
+.vol{height:22px;margin:0 6px;border-radius:11px;background:#ffffff26;overflow:hidden}.vol::before{content:"";display:block;width:58%;height:100%;border-radius:11px;background:#fff}
+/* The expanded player: it pours out of the menu bar item, and the item's parts travel to their large places. */
+.big{position:absolute;top:0;right:157px;width:307px;height:33px;z-index:5;overflow:hidden;visibility:hidden;opacity:0;border-radius:0 0 12px 12px;background:#17161dc7;backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);transition:height .3s var(--shut),opacity .1s .18s,box-shadow .17s,visibility 0s .3s}
+.big.open{visibility:visible;opacity:1;border-radius:0 0 14px 14px;box-shadow:0 8px 32px #0009;transition:height .5s var(--pour),opacity .04s,box-shadow .2s,visibility 0s}
+.big>*{position:absolute;transition:transform .3s var(--shut),opacity .08s}
+.big.open>*{transition:transform .5s var(--open),opacity .15s .07s}
+.big.still,.big.still>*{transition:none}
+.big>.tuck{opacity:0}
+.small .big{right:4px}
+#item.away{opacity:0}
+#shut{left:0;top:0;width:100%;height:33px;z-index:2}
+#bArt{left:16px;top:16px;width:64px;height:64px;border-radius:11px;overflow:hidden}#bArt svg,#bArt img{width:100%;height:100%;display:block}
+#bSong,#bArtist{left:94px;width:197px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#bSong{top:30px;font:700 14px/17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;transform-origin:0 50%}
+#bArtist{top:50px;font-size:12.5px;line-height:16px;color:#ffffff9e}
+#bBar{left:16px;top:90px;width:275px;height:14px;touch-action:none}
+#bBar::before,#bBar i{content:"";position:absolute;left:0;top:4px;width:100%;height:6px;border-radius:3px;background:#ffffff45;transition:height .18s,top .18s}
+#bBar i{background:#fff;width:0}#bBar:hover::before,#bBar:hover i{top:2.500px;height:9px;border-radius:4.500px}
+#bBar:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.big>small{top:104px;font:500 10px/14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#ffffff8c}#bNow{left:16px}#bLeft{right:16px}
+.big>.b{display:grid;place-items:center;border-radius:50%;width:28px;height:28px;top:125px}
+.big>.b:hover{background:#ffffff24}
+.b svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.8}.b:hover svg{opacity:1}
+.big>.m{width:36px;height:36px;top:121px}.m svg{width:27px;height:27px;fill:#fff;stroke:none;opacity:1}
+#bPlay{left:133.500px;top:119px;width:40px;height:40px}#bPlay svg{width:36px;height:36px}
+#bPrev{left:89px}#bNext{left:182px}#bFav{left:10px}#bLib{left:41.600px}#bMode{left:237.400px}#bOut{left:269px}
+#bFav.on svg{fill:#fff;opacity:1}
+#bList{left:0;top:166px;width:100%;height:32px;display:flex;align-items:center;gap:9px;padding:0 17px;font-size:12px;font-weight:500;color:#fffc}
+#bList::before{content:"";position:absolute;left:16px;right:16px;top:0;height:.5px;background:#ffffff30}
+#bList:hover{color:#fff}
+#bList svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s}#bList svg+svg{margin-left:auto}
+.listed #bList svg+svg{transform:rotate(180deg)}
+#bSongs{left:10px;right:10px;top:202px;opacity:0;visibility:hidden}.listed>#bSongs{opacity:1;visibility:visible}
+#bSongs button{display:flex;align-items:center;width:100%;height:27px;padding-left:30px;font-size:12px;color:#ffffffd9;border-radius:7px;position:relative}
+#bSongs button:hover,#bSongs .press{background:#ffffff1f;opacity:1}
+#bSongs em{font-style:normal;font-size:11px;color:#ffffff80;margin-left:7px;font-weight:400}
+#bSongs svg{display:none;position:absolute;left:8px;width:13px;height:13px;fill:#fff;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#bSongs .cur{font-weight:600;color:#fff}#bSongs .cur svg{display:block}
+.win{position:absolute;top:44px;right:102px;width:470px;z-index:3;border-radius:16px;background:#1e1e1e;box-shadow:0 0 0 .5px #000,inset 0 0 0 .5px #ffffff38,0 22px 50px #0009;padding-bottom:16px}
+.app{position:absolute;z-index:1;border-radius:12px;overflow:hidden;box-shadow:0 0 0 .5px #0009,0 16px 38px #0007;font-size:12px}
+.app header{display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;font-weight:600}
+.app header i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.app header i+i{background:#febc2e}.app header i+i+i{background:#28c840;margin-right:8px}
+#code{left:330px;top:62px;width:470px;height:380px;background:#1b1e28;color:#c9d2e6}
+#code header{background:#252936;color:#aab4c8}
+#code pre{margin:0;padding:14px 16px 0 78px;font:12px/1.700 ui-monospace,SFMono-Regular,Menlo,monospace}
+#code u{text-decoration:none;color:#ff8fb1}#code s{text-decoration:none;color:#9fd8a4}#code q{quotes:none;color:#7fb8ff}#code small{font-size:12px;color:#6d7790}
+#doc{left:512px;top:216px;width:452px;height:392px;background:#fff;color:#23262d}
+#doc header{background:#f1f2f4;color:#4a4f5a}
+#doc article{padding:24px 44px;font-size:13px;line-height:1.600}
+#doc h5{margin:0 0 10px;font-size:22px;line-height:1.200;letter-spacing:-.01em}#doc p{margin:0 0 12px}
+#doc li{margin:3px 0}#doc ul{margin:0;padding-left:18px}
+#doc article b{display:block;margin:0 0 4px}
+#chat{right:18px;top:404px;width:264px;height:222px;background:#f7f8fa;color:#23262d}
+#chat header{background:#e9ebef;color:#4a4f5a}
+#chat div{display:grid;gap:7px;padding:12px;justify-items:start}
+#chat span{max-width:82%;padding:7px 11px;border-radius:14px;background:#e3e6eb;line-height:1.350}
+#chat .me{justify-self:end;background:#1a7cff;color:#fff}
+.lights{display:flex;gap:9px;align-items:center;padding:10px;height:33px;font-weight:700;color:#ffffff8c}
+.lights>i{width:14px;height:14px;border-radius:50%;background:#febc2e}.lights>i+i{background:#28c840}
+.lights>button{width:14px;height:14px;border-radius:50%;background:#ff5f57}
+.lights>span{margin-left:8px}
+.in{padding:4px 20px 0}
+.in b.t{font-size:21px;display:block;line-height:1.2}.in small{color:#ffffffa6;font-size:11px}
+.segs{display:inline-flex;margin-top:10px;background:#ffffff14;border-radius:6px}.segs span{padding:3px 12px}.segs span:first-child{background:#ffffff38;border-radius:6px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px -20px;padding:14px 20px 0;border-top:1px solid #ffffff1f}
+.nums div{border:1px solid #ffffff1f;border-radius:8px;padding:8px 11px}.nums b{display:block;font-size:18px;white-space:nowrap}.nums small{white-space:nowrap}
+.top3 div{display:flex;align-items:center;gap:10px;margin-top:9px}.top3 .cov{width:36px;height:36px;border-radius:4px;overflow:hidden;margin:0;flex:none}
+.top3 em{font-style:normal;color:#ffffffa6;margin-left:6px;font-size:12px}.top3 span small{display:block}
+#ptr{position:absolute;left:0;top:0;width:17px;height:24px;z-index:9;pointer-events:none;opacity:0;transition:opacity .2s;filter:drop-shadow(0 1px 1.500px #0008)}
+#ptr path{transform-origin:2px 2px;transition:transform .1s}#ptr.down path{transform:scale(.84)}
+.small .win{right:8px;width:324px}
+.small .in{padding:4px 13px 0}.small .nums{margin:12px -13px;padding:12px 13px 0;grid-template-columns:repeat(2,1fr)}
+.list{list-style:none;margin:18px -16px 0;padding:0;display:grid;gap:2px}
+.list button{all:unset;box-sizing:border-box;display:block;width:100%;padding:11px 16px;border-radius:12px;cursor:pointer;color:#2c3c58;transition:background .2s}
+.list button:hover{background:#bcd9f4}.list .now{background:#d3e6f8}
+.list button:focus-visible{outline:3px solid #111828}
+.list strong{display:block;color:#111828;font-weight:700}
+footer{background:var(--night);color:var(--soft);font-size:14px;padding:26px 20px}
+footer .wrap{max-width:none;text-align:center}footer p{margin:0}.heart{width:14px;height:13px;margin:0 2px;vertical-align:-1.500px;fill:#f0313f}
+@media(min-width:901px){.two>:last-child{width:100%;max-width:430px;justify-self:center}}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.list{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.big,.big>*,.big.open,.big.open>*{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<section class="hero">
+  <svg class="cloud c1" viewBox="0 0 412 270" aria-hidden="true"><defs><linearGradient id="k1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3040"/><stop offset="1" stop-color="#5b73a8"/></linearGradient><linearGradient id="k2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b73a8"/><stop offset="1" stop-color="#1d2538"/></linearGradient><linearGradient id="k3" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b73a8"/><stop offset="1" stop-color="#182036"/></linearGradient></defs><path fill="url(#k1)" d="M0 0H398C418 80 370 120 310 130C240 142 260 210 170 215C100 218 80 270 0 262Z"/></svg>
+  <svg class="cloud c2" viewBox="890 55 364 330" aria-hidden="true"><path fill="url(#k2)" d="M960 120C1060 30 1200 60 1254 110V380C1170 390 1150 320 1100 290C1040 262 1000 330 930 310C870 290 890 215 950 225C1000 230 920 170 960 120Z"/></svg>
+  <svg class="cloud c3" viewBox="0 880 430 374" aria-hidden="true"><path fill="url(#k3)" d="M0 900C90 860 170 910 180 990C190 1080 300 1020 360 1090C420 1160 380 1200 430 1254H0Z"/></svg>
+  <svg class="cloud c4" viewBox="880 920 374 334" aria-hidden="true"><path fill="url(#k2)" d="M1254 930C1130 900 1070 980 1080 1060C1080 1120 960 1080 900 1160C880 1190 880 1230 890 1254H1254Z"/></svg>
+  <header class="top">
+    <span class="name">PlayBar</span>
+  </header>
+  <div class="scene">
+    <svg viewBox="0 297 1254 660" aria-hidden="true">
+      <defs>
+        <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b5d6f5"/><stop offset="1" stop-color="#8bb5dc"/></linearGradient>
+        <linearGradient id="dim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9dc0de"/><stop offset="1" stop-color="#7499b5"/></linearGradient>
+      </defs>
+      <g fill="#fff"><circle cx="-190" cy="420" r="4"/><circle cx="150" cy="400" r="5"/><circle cx="330" cy="330" r="4"/><circle cx="1010" cy="380" r="4"/><circle cx="1330" cy="500" r="5"/><circle cx="60" cy="830" r="4"/><circle cx="1160" cy="800" r="4"/><circle cx="-90" cy="720" r="4"/><circle cx="1430" cy="760" r="4"/></g>
+      <path fill="#121828" d="M160 627C300 627 400 338 625 338S950 627 1090 627C950 627 850 916 625 916S300 627 160 627Z"/>
+      <g fill="none" stroke-linejoin="round">
+        <path id="r0" stroke="#0a0f1c" stroke-opacity=".5" stroke-width="36" transform="translate(0 12)"/>
+        <path id="r1" stroke="#cfd2dc" stroke-width="35"/>
+        <path id="r2" stroke="#f3f3f7" stroke-width="20" transform="translate(0 -4)"/>
+      </g>
+      <g class="bars" id="bars"><rect x="318" y="585" width="37" height="86" rx="18.500" fill="url(#dim)"/><rect x="376" y="542" width="39" height="170" rx="19.500" fill="url(#dim)"/><rect x="437" y="492" width="39" height="265" rx="19.500" fill="url(#ice)"/><rect x="778" y="492" width="39" height="265" rx="19.500" fill="url(#ice)"/><rect x="838" y="542" width="39" height="170" rx="19.500" fill="url(#dim)"/><rect x="898" y="585" width="37" height="86" rx="18.500" fill="url(#dim)"/></g>
+      <path d="M568 512V737L723 625Z" fill="#f6f6fa" stroke="#f6f6fa" stroke-width="52" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="copy">
+    <h1>Your music, in your menu bar</h1>
+    <p>See the song that's playing and control it, without leaving what you're doing.</p>
+    <a class="get" href="PlayBar.dmg" download>Download for Mac</a>
+    <span class="fine">macOS 13 or later. Apple silicon and Intel.</span>
+  </div>
+</section>
+
+<section class="more band">
+  <div class="wrap two">
+    <div class="col" id="col"><div class="lap" id="lap"><svg class="body" viewBox="0 0 1216 776" aria-hidden="true">
+        <defs>
+          <linearGradient id="al" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f7f9"/><stop offset=".1" stop-color="#dfe2e6"/><stop offset=".55" stop-color="#c3c7cd"/><stop offset=".85" stop-color="#9398a1"/><stop offset="1" stop-color="#6d727b"/></linearGradient>
+          <linearGradient id="ends"><stop offset="0" stop-color="#3b3f47" stop-opacity=".75"/><stop offset=".012" stop-color="#fff" stop-opacity=".55"/><stop offset=".04" stop-color="#5a5f69" stop-opacity=".28"/><stop offset=".1" stop-color="#fff" stop-opacity="0"/><stop offset=".9" stop-color="#fff" stop-opacity="0"/><stop offset=".96" stop-color="#5a5f69" stop-opacity=".28"/><stop offset=".988" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#3b3f47" stop-opacity=".75"/></linearGradient>
+          <linearGradient id="lip"><stop offset="0" stop-color="#6f747d"/><stop offset=".1" stop-color="#b3b7be"/><stop offset=".5" stop-color="#cdd0d5"/><stop offset=".9" stop-color="#b3b7be"/><stop offset="1" stop-color="#6f747d"/></linearGradient>
+          <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5d8dd"/><stop offset=".04" stop-color="#8d929b"/><stop offset="1" stop-color="#70757e"/></linearGradient>
+        </defs>
+        <path fill="url(#rim)" d="M60 739V30A30 30 0 0 1 90 0H1126A30 30 0 0 1 1156 30V739Z"/>
+        <path fill="#050506" d="M63 739V30.500A27.500 27.500 0 0 1 90.500 3H1125.500A27.500 27.500 0 0 1 1153 30.500V739Z"/>
+        <path fill="#1b1c20" d="M63 731H1153V739H63Z"/>
+        <path fill="#2b2d31" d="M92 768h64l-5 6H97zM1060 768h64l-5 6h-54z"/>
+        <path id="deck" fill="url(#al)" d="M0 739H1216V748C1216 760 1190 769 1140 769H76C26 769 0 760 0 748Z"/>
+        <path fill="url(#ends)" d="M0 739H1216V748C1216 760 1190 769 1140 769H76C26 769 0 760 0 748Z"/>
+        <path fill="#fff" fill-opacity=".8" d="M0 739H1216V740.500H0Z"/>
+        <path fill="url(#lip)" d="M522 739H694C694 746 689 751 681 751H535C527 751 522 746 522 739Z"/>
+      </svg><div class="mac" id="mac" role="group" aria-label="Demo of PlayBar in a Mac menu bar">
+      <div class="desk" id="desk">
+      <div class="mb">
+        <img class="mbl" src="mb-left.png" alt=""><span class="notch"><i></i></span>
+        <div id="item" class="item">
+          <div class="art" id="art"></div>
+          <button class="txt" id="now" aria-label="Open the player"><span class="song" id="song"></span><span class="artist" id="artist"></span></button>
+          <div class="ctl">
+            <button id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M12 6.300v11.400L2.600 12zM21.500 6.300v11.400L12 12z"/></svg></button>
+            <button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path id="pp" d=""/></svg></button>
+            <button id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M12 6.300v11.400l9.400-5.700zM2.500 6.300v11.400L12 12z"/></svg></button>
+          </div>
+          <svg class="bar" id="bar" role="slider" tabindex="0" aria-label="Song position" aria-valuemin="0" aria-valuemax="100"></svg>
+          <div class="side">
+            <button id="fav" class="fav" aria-label="Favorite" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 3 2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200l-5.600 3.100L7.600 14 3 9.600l6.300-.8z"/></svg></button>
+            <button id="mode" aria-label="Play in order"><svg viewBox="0 0 24 24"><path id="modePath" d=""/></svg></button>
+            <button id="out" aria-label="Output device"><svg viewBox="0 0 24 24"><path d="M5.500 18.500a9.300 9.300 0 1 1 13 0M8.300 15.600a5.300 5.300 0 1 1 7.400 0"/><path d="M12 14.500 17 21.500H7z" fill="#fff"/></svg></button>
+          </div>
+        </div>
+        <img class="st" src="mb-right.png" alt="">
+        <span id="clock"></span>
+      </div>
+      <div class="big still" id="big" role="group" aria-label="Expanded player" inert>
+        <button id="shut" aria-label="Close the player"></button>
+        <div id="bArt"></div><span id="bSong"></span><span id="bArtist"></span>
+        <div id="bBar" role="slider" tabindex="0" aria-label="Song position" aria-valuemin="0" aria-valuemax="100"><i id="bDone"></i></div>
+        <small id="bNow"></small><small id="bLeft"></small>
+        <button class="b" id="bFav" aria-label="Favorite" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 3 2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200l-5.600 3.100L7.600 14 3 9.600l6.300-.8z"/></svg></button>
+        <button class="b" id="bLib" aria-label="Add to library"><svg viewBox="0 0 24 24"><path id="libPath" d=""/></svg></button>
+        <button class="b m" id="bPrev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M12 6.300v11.400L2.600 12zM21.500 6.300v11.400L12 12z"/></svg></button>
+        <button class="b m" id="bPlay" aria-label="Play"><svg viewBox="0 0 24 24"><path id="bpp" d=""/></svg></button>
+        <button class="b m" id="bNext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M12 6.300v11.400l9.400-5.700zM2.500 6.300v11.400L12 12z"/></svg></button>
+        <button class="b" id="bMode" aria-label="Play in order"><svg viewBox="0 0 24 24"><path id="bModePath" d=""/></svg></button>
+        <button class="b" id="bOut" aria-label="Output device"><svg viewBox="0 0 24 24"><path d="M5.500 18.500a9.300 9.300 0 1 1 13 0M8.300 15.600a5.300 5.300 0 1 1 7.400 0"/><path d="M12 14.500 17 21.500H7z" fill="#fff"/></svg></button>
+        <button id="bList" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h11M3 11h11M3 16h6M18 17V6l3.500 1.500"/><circle cx="15.800" cy="17.500" r="2.200" fill="currentColor"/></svg>Late Drive<svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
+        <div id="bSongs"></div>
+      </div>
+      <div aria-hidden="true">
+        <div class="app" id="code"><header><i></i><i></i><i></i>timer.js</header><pre><small>// Focus timer</small>
+<u>const</u> minutes = <q>25</q>;
+<u>let</u> left = minutes * <q>60</q>;
+
+<u>function</u> tick() {
+  left -= <q>1</q>;
+  show(format(left));
+  <u>if</u> (left === <q>0</q>) ring(<s>"bell"</s>);
+}</pre></div>
+        <div class="app" id="doc"><header><i></i><i></i><i></i>Launch plan</header><article><h5>Launch plan</h5><p>We ship on Friday. The goal for this week is a short list, finished well.</p><b>This week</b><ul><li>Finish the pricing page</li><li>Record the two-minute demo</li><li>Write the welcome email</li><li>Test on a slow connection</li></ul></article></div>
+        <div class="app" id="chat"><header><i></i><i></i><i></i>Maya</header><div><span>Is the demo ready?</span><span class="me">Almost, one more take</span><span>Great. What are you listening to?</span><span class="me">Night Bus, on repeat</span></div></div>
+      </div>
+      <div class="win" id="stats" hidden><div class="lights"><button data-close aria-label="Close Stats"></button><i></i><i></i></div><div class="in"><b class="t">Listening Stats</b><small>Your listening history stays on this Mac.</small><br>
+        <div class="segs" aria-hidden="true"><span>All Time</span><span>Year</span><span>Month</span><span>Week</span></div>
+        <div class="nums"><div><b>191</b><small>Songs played</small></div><div><b>138</b><small>Unique songs</small></div><div><b>42</b><small>New songs</small></div><div><b>10h 24m</b><small>Time listened</small></div></div>
+        <b>Top Songs</b><div class="top3" id="top3"></div></div></div>
+      <div class="pop" id="menu" hidden><button data-close>Open Apple Music</button><button id="mStats">Stats</button><button data-close>Preferences<i>⌘,</i></button><hr><button data-close>Quit PlayBar<i>⌘Q</i></button></div>
+      <div class="pop" id="outs" hidden><div class="vol"></div><hr><h4>Output</h4></div>
+      <svg id="ptr" viewBox="0 0 19 27" aria-hidden="true"><path d="M2 2v19l4.500-4.200 3 7 3.600-1.500-3-6.900H16.500z" fill="#000" stroke="#fff" stroke-width="1.600" stroke-linejoin="round"/></svg>
+      </div>
+    </div></div></div>
+    <div>
+      <h2>Features Include...</h2>
+      <ul class="list" id="list">
+        <li><button><strong>Playback controls</strong>Play, skip, and seek without opening Music.</button></li>
+        <li><button><strong>Expanded player</strong>Click the song for the cover, the playlist, and larger controls.</button></li>
+        <li><button><strong>Speakers and AirPlay</strong>Switch the output from the menu bar.</button></li>
+        <li><button><strong>Favorites</strong>Save the current song with one click.</button></li>
+        <li><button><strong>Shuffle and repeat</strong>Play in order, shuffle, or repeat one song.</button></li>
+        <li><button><strong>Listening stats</strong>Your top songs, albums, and artists.</button></li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+<footer><div class="wrap"><p>Made with <svg class="heart" viewBox="0 0 24 22" role="img" aria-label="love"><path d="M12 22C5 16.500 0 12.300 0 6.800 0 3 2.900 0 6.500 0 8.700 0 10.800 1.100 12 2.900 13.200 1.100 15.300 0 17.500 0 21.100 0 24 3 24 6.800 24 12.300 19 16.500 12 22Z"/></svg> by <a href="https://lawja.sh">lawja</a></p></div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const songs=[['Comet','Luma',204,'7 listens'],['Night Bus','Ivy',187,'5 listens'],['Low Tide','Echo',231,'4 listens'],['Paper Moon','Luma',176],['Slow Signal','Ivy',242],['Harbor','Echo',198]];
+const covers=['<img src="note.jpg" alt="">',
+ '<svg viewBox="0 0 40 40"><path fill="#3b2a63" d="M0 0h40v40H0z"/><circle cx="28" cy="12" r="6" fill="#ffd98a"/><path fill="#ef6f8e" d="M5 20h30v12H5z"/><path fill="#ffe9c2" d="M8 23h6v5H8zM17 23h6v5h-6zM26 23h6v5h-6z"/></svg>',
+ '<svg viewBox="0 0 40 40"><path fill="#f2b27a" d="M0 0h40v40H0z"/><circle cx="20" cy="21" r="10" fill="#fff3dc"/><path fill="#2f7f86" d="M0 24q10-5 20 0t20 0v16H0z"/><path fill="#1f5c66" d="M0 31q10-5 20 0t20 0v9H0z"/></svg>',
+ '<svg viewBox="0 0 40 40"><path fill="#1c2c4f" d="M0 0h40v40H0z"/><circle cx="20" cy="20" r="11" fill="#f4ecd0"/><circle cx="25" cy="17" r="9.500" fill="#1c2c4f"/></svg>',
+ '<svg viewBox="0 0 40 40"><path fill="#d9573f" d="M0 0h40v40H0z"/><g fill="none" stroke="#ffe3c4" stroke-width="2.500"><circle cx="20" cy="20" r="4"/><circle cx="20" cy="20" r="9"/><circle cx="20" cy="20" r="14"/></g></svg>',
+ '<svg viewBox="0 0 40 40"><path fill="#8fc7c4" d="M0 0h40v40H0z"/><path fill="#fff" d="M21 7v18h11zM19 11v14h-9z"/><path fill="#234a5c" d="M7 28h27l-5 6H12z"/></svg>'];
+const s={i:0,pos:70,on:false,out:0,mode:0};
+const outs=['MacBook Pro Speakers','AirPods Pro','Living Room'];
+const dur=()=>songs[s.i][2], clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+const favs=new Set(), libs=new Set();
+// The three play modes, in the order that a click goes through them
+const arrows='M3 11V9.500A3.500 3.500 0 0 1 6.500 6H19M16 2.500 19.500 6 16 9.500M21 13v1.500a3.500 3.500 0 0 1-3.500 3.500H5M8 14.500 4.500 18 8 21.500';
+const modes=[['Play in order',arrows],['Shuffle','M2.500 7H6c5 0 6 10 11 10h4M2.500 17H6c1.700 0 2.900-1.200 4-2.700M13 9.700C14.100 8.200 15.300 7 17 7h4M18 3.500 21.500 7 18 10.500M18 13.500l3.500 3.500-3.500 3.500'],['Repeat one',arrows+'M10.800 10.600l1.700-1.200v5.400']];
+
+$('top3').innerHTML=songs.slice(0,3).map(([t,a,,n],i)=>`<div><div class="cov">${covers[i]}</div><span><b>${t}</b><em>${n}</em><small>${a}</small></span></div>`).join('');
+const icon=i=>`<svg viewBox="0 0 24 24"><path d="${['M4 5h16v11H4zM2 19h20','M7 4a3 3 0 0 1 3 3v12M7 10a3 3 0 0 1 0-6M17 4a3 3 0 0 0-3 3v12M17 10a3 3 0 0 0 0-6','M7 3h10v18H7zM12 7h.01M12 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6'][i]}"/></svg>`;
+$('outs').insertAdjacentHTML('beforeend',outs.map((n,i)=>`<button id="out-${i}"><span class="ic">${icon(i)}</span>${n}</button>`).join('')+'<hr><button class="t" data-close>Sound Settings…</button>');
+
+$('bSongs').innerHTML=songs.map(([t,a])=>`<button><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9z"/><path fill="none" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>${t}<em>${a}</em></button>`).join('');
+const lines=[...$('bSongs').children];
+
+function paint(){
+  const fav=favs.has(s.i);
+  [$('song').textContent,$('artist').textContent]=songs[s.i]; $('art').innerHTML=$('bArt').innerHTML=covers[s.i];
+  [$('bSong').textContent,$('bArtist').textContent]=songs[s.i];
+  for(const i of ['pp','bpp'])$(i).setAttribute('d',s.on?'M7 6.200h3.700v11.600H7zM13.300 6.200H17v11.600h-3.700z':'M7 5.500v13L18.500 12z');
+  for(const i of ['play','bPlay'])$(i).setAttribute('aria-label',s.on?'Pause':'Play');
+  for(const i of ['fav','bFav']){$(i).classList.toggle('on',fav);$(i).setAttribute('aria-pressed',fav)}
+  for(const i of ['mode','bMode'])$(i).setAttribute('aria-label',modes[s.mode][0]);
+  for(const i of ['modePath','bModePath'])$(i).setAttribute('d',modes[s.mode][1]);
+  const lib=libs.has(s.i); $('libPath').setAttribute('d',lib?'M4.500 12.500 9.500 18 19.500 6.500':'M12 4.500v15M4.500 12h15'); $('bLib').setAttribute('aria-label',lib?'Remove from library':'Add to library');
+  lines.forEach((l,i)=>l.classList.toggle('cur',i===s.i));
+  outs.forEach((_,i)=>$('out-'+i).classList.toggle('sel',i===s.out));
+}
+const bars=[...$('bars').children];
+let drag=false, from=[], to=[], beat=0;
+const heights=()=>Array.from({length:30},()=>.25+Math.random()*.75);
+from=heights(); to=heights();
+
+const svg=$('bar');
+svg.innerHTML='<path fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="3" stroke-linecap="round" d="M2 5H168"/><path id="done" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>';
+// The icon's ribbon: one line that opens into an eye.
+const eye=(l,r,m,h,k)=>{const c=(l+r)/2,o=v=>`M${l-3000} ${m}H${l}C${l+k} ${m} ${c-k*1.6} ${m+v} ${c} ${m+v}S${r-k} ${m} ${r} ${m}H${r+3000}`;return o(-h)+o(h)};
+for(const i of ['r0','r1','r2'])$(i).setAttribute('d',eye(160,1090,627,289,140));
+
+function draw(){
+  const f=s.pos/dur(); $('done').setAttribute('d',`M2 5H${2.01+166*f}`); $('bDone').style.width=f*100+'%'; $('bNow').textContent=clock(s.pos); $('bLeft').textContent='-'+clock(Math.ceil(dur()-Math.floor(s.pos)));
+  for(const b of [svg,$('bBar')]){b.setAttribute('aria-valuenow',Math.round(f*100)); b.setAttribute('aria-valuetext',`${clock(s.pos)} of ${clock(dur())}`)}
+}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000); last=now;
+  if(s.on&&!drag){s.pos+=dt; if(s.pos>=dur())s.mode===2?s.pos=0:skip()}
+  if(!calm){
+    beat+=dt/.24; if(beat>=1){beat=0;from=to;to=heights()}
+    const e=beat*beat*(3-2*beat);
+    bars.forEach((b,i)=>b.style.transform=`scaleY(${1+((from[i+14]+(to[i+14]-from[i+14])*e)*1.15-.65)})`);
+  }
+  draw(); requestAnimationFrame(frame);
+}
+const skip=()=>go(s.mode===1?1+Math.floor(Math.random()*(songs.length-1)):1);
+function go(n){s.i=(s.i+n+songs.length)%songs.length;s.pos=0;paint()}
+
+// The desktop: menus and windows
+const mac=$('mac'), desk=$('desk');
+let k=1;
+// Everything on the Mac is drawn in points and scaled by k. Only the right part shows (751 points, or 355 on a phone); the rest runs off the page's left edge.
+const col=$('col'), lap=$('lap');
+const fit=()=>{const {left,right}=col.getBoundingClientRect(), small=innerWidth<600; k=small?(right-left)/355:right/751;
+  mac.classList.toggle('small',small); lap.style.setProperty('--k',k); lap.style.marginLeft=right-left-(small?4+1156*k:1216*k)+'px'};
+const fo=new ResizeObserver(fit); fo.observe(col); addEventListener('resize',fit); fit();
+const box=el=>{const r=el.getBoundingClientRect(),d=desk.getBoundingClientRect();return{x:(r.left-d.left)/k,y:(r.top-d.top)/k,w:r.width/k,h:r.height/k}};
+const pops=['menu','outs'], wins=['stats'];
+const closePops=()=>pops.forEach(i=>$(i).hidden=true), closeAll=()=>{[...pops,...wins].forEach(i=>$(i).hidden=true);fold()};
+const place=(id,x,y=37)=>{closePops();const p=$(id);p.hidden=false;p.style.top=y+'px';p.style.left=Math.max(desk.offsetWidth-(mac.classList.contains('small')?325:667),Math.min(x,desk.offsetWidth-p.offsetWidth-6))+'px'};
+const show=id=>{closeAll();$(id).hidden=false};
+
+// The expanded player. The motion is the app's: the same springs, and each part starts where the menu bar item has it.
+const big=$('big'), item=$('item');
+const spring=(name,response,damping,time)=>{const w=2*Math.PI/response,d=w*Math.sqrt(1-damping*damping);
+  document.documentElement.style.setProperty(name,`linear(${Array.from({length:41},(_,i)=>{const t=i/40*time;return i===40?1:+(1-Math.exp(-damping*w*t)*(Math.cos(d*t)+damping*w/d*Math.sin(d*t))).toFixed(4)})})`)};
+spring('--open',.46/1.5,.74,.5); spring('--pour',.5/1.5,.76,.5); spring('--shut',.36/1.5,.92,.3);
+const twins={bArt:'art',bSong:'song',bBar:'bar',bPrev:'prev',bPlay:'play',bNext:'next',bFav:'fav',bMode:'mode',bOut:'out'};
+const isOpen=()=>big.classList.contains('open');
+const tall=()=>big.style.height=(isOpen()?big.classList.contains('listed')?212+27*songs.length:202:33)+'px';
+function shrink(){   // put every part where the item has it; the others go small, up near the item
+  for(const el of big.children){
+    if(el.id==='shut'||el.id==='bSongs')continue;
+    const w=el.offsetWidth,h=el.offsetHeight,x=el.offsetLeft,y=el.offsetTop,twin=twins[el.id];
+    if(!twin){el.classList.add('tuck');el.style.transform=`translate(${(153.5-x-w/2)*.35}px,-26px) scale(.6)`;continue}
+    const f=box($(twin)),fx=f.x-big.offsetLeft;
+    if(el.id==='bSong'){el.style.transform=`translate(${fx-x}px,${f.y+f.h/2-y-h/2}px) scale(${13/14})`;continue}
+    const g=el.querySelector('svg'),k=el.id==='bBar'?`${f.w/w},.5`:el.id==='bArt'?f.w/w:parseFloat(getComputedStyle($(twin).firstElementChild).width)/parseFloat(getComputedStyle(g).width);
+    el.style.transform=`translate(${fx+f.w/2-x-w/2}px,${f.y+f.h/2-y-h/2}px) scale(${k})`;
+  }
+}
+function unfold(){
+  if(isOpen())return;
+  closeAll();
+  const keys=document.activeElement===$('now');
+  if(!item.classList.contains('away')){big.classList.add('still');shrink();tall();big.offsetWidth;big.classList.remove('still')}
+  big.classList.add('open'); big.inert=false; item.inert=true; item.classList.add('away');
+  for(const el of big.children){el.classList.remove('tuck');el.style.transform=''}
+  tall(); if(keys)$('shut').focus();
+}
+function fold(){
+  if(!isOpen())return;
+  const keys=big.contains(document.activeElement);
+  big.classList.remove('open','listed'); $('bList').setAttribute('aria-expanded',false); shrink(); tall();
+  big.inert=true; item.inert=false; if(keys)$('now').focus();
+  setTimeout(()=>{if(!isOpen())item.classList.remove('away')},calm?0:180);
+}
+item.onclick=e=>{if(!e.target.closest('.ctl,.side,.bar'))unfold()};
+$('shut').onclick=()=>{closePops();fold()};
+$('bList').onclick=()=>{$('bList').setAttribute('aria-expanded',big.classList.toggle('listed'));tall()};
+lines.forEach((l,i)=>l.onclick=()=>{s.i=i;s.pos=0;s.on=true;paint()});
+$('bLib').onclick=()=>{libs.has(s.i)?libs.delete(s.i):libs.add(s.i);paint()};
+$('bOut').onclick=()=>{const b=$('bOut');$('outs').hidden?place('outs',big.offsetLeft+b.offsetLeft-112,b.offsetTop+b.offsetHeight+6):closePops()};
+mac.addEventListener('keydown',e=>{if(e.key==='Escape')$('outs').hidden&&$('menu').hidden?fold():closePops()});
+
+$('play').onclick=$('bPlay').onclick=()=>{s.on=!s.on;paint()};
+$('next').onclick=$('bNext').onclick=skip; $('prev').onclick=$('bPrev').onclick=()=>go(-1);
+$('fav').onclick=$('bFav').onclick=()=>{favs.has(s.i)?favs.delete(s.i):favs.add(s.i);paint()};
+$('mode').onclick=$('bMode').onclick=()=>{s.mode=(s.mode+1)%3;paint()};
+$('out').onclick=()=>$('outs').hidden?place('outs',box($('out')).x-112):closePops();
+outs.forEach((_,i)=>$('out-'+i).onclick=()=>{s.out=i;paint();closePops()});
+$('item').oncontextmenu=e=>{e.preventDefault();place('menu',(e.clientX-desk.getBoundingClientRect().left)/k)};
+$('mStats').onclick=()=>show('stats');
+mac.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeAll();else if(!e.target.closest('.pop,#item,#bOut')){closePops();if(!e.target.closest('#big'))fold()}});
+for(const el of [svg,$('bBar')]){
+  const seek=e=>{const r=el.getBoundingClientRect();s.pos=Math.min(.999,Math.max(0,(e.clientX-r.left)/r.width))*dur()};
+  el.onpointerdown=e=>{if(e.button)return;e.preventDefault();drag=true;el.setPointerCapture(e.pointerId);seek(e)};
+  el.onpointermove=e=>{if(drag&&el.hasPointerCapture(e.pointerId))seek(e)};
+  el.onpointerup=el.onpointercancel=()=>{drag=false};
+  el.onkeydown=e=>{const k={ArrowRight:5,ArrowLeft:-5}[e.key];if(k){e.preventDefault();s.pos=Math.min(dur()-1,Math.max(0,s.pos+k))}};
+}
+
+// The cursor that uses PlayBar by itself. It stops when the visitor's own pointer enters.
+const ptr=$('ptr'), rows=[...$('list').querySelectorAll('button')], STOP={};
+let run=0, scene=0, at={x:860,y:330}, hover=false, seen=false, timer=0;
+const busy=()=>hover||!!mac.querySelector(':focus-visible');
+const put=()=>ptr.style.transform=`translate(${at.x-2}px,${at.y-2}px)`;
+const halt=()=>{run++;clearTimeout(timer);drag=false;ptr.style.opacity=0;ptr.classList.remove('down');document.querySelectorAll('.hot,.press').forEach(b=>b.classList.remove('hot','press'))};
+const resume=ms=>{clearTimeout(timer);if(!calm)timer=setTimeout(()=>{if(seen&&!busy())tour(scene)},ms)};
+function hand(id){
+  const ok=()=>{if(id!==run)throw STOP}, wait=ms=>new Promise(r=>setTimeout(r,ms)).then(ok);
+  const spot=(el,fx=.5,fy=.55)=>{const b=box(el);return{x:b.x+b.w*fx,y:b.y+b.h*fy}};
+  const glide=async(get,each)=>{
+    const a={...at}, b=get(), ms=calm?0:Math.min(1000,340+Math.hypot(b.x-a.x,b.y-a.y)*1.5), t0=performance.now();
+    for(let t=0;t<1;){await new Promise(requestAnimationFrame);ok();t=ms?Math.min(1,(performance.now()-t0)/ms):1;const e=t<.5?4*t*t*t:1-(2-2*t)**3/2,c=get();
+      at={x:a.x+(c.x-a.x)*e,y:a.y+(c.y-a.y)*e+(each?0:Math.sin(Math.PI*e)*8)};put();each&&each(e)}
+  };
+  const press=async f=>{ptr.classList.add('down');await wait(110);f();ptr.classList.remove('down')};
+  const click=async(i,after=900)=>{const el=typeof i==='string'?$(i):i;await glide(()=>spot(el));const pop=el.closest('.pop');el.classList.add(pop?'hot':'press');if(pop)await wait(220);await press(()=>{el.classList.remove('hot','press');el.click()});await wait(after)};
+  const menu=async()=>{await glide(()=>spot($('song'),.5,.6));await press(()=>place('menu',at.x));await wait(650)};
+  return{wait,click,menu,spot,glide};
+}
+const acts=[
+  async h=>{if(s.on)await h.click('play',800);await h.click('play',1500);await h.click('next',1200);
+    const f=()=>s.pos/dur();await h.glide(()=>h.spot(svg,f(),.6));ptr.classList.add('down');await h.wait(150);drag=true;const a=f();
+    await h.glide(()=>h.spot(svg,.72,.6),e=>s.pos=(a+(.72-a)*e)*dur());drag=false;ptr.classList.remove('down');await h.wait(1200)},
+  async h=>{await h.click('song',1500);await h.click('bNext',1200);if(!libs.has(s.i))await h.click('bLib',1000);await h.click('bList',1300);
+    await h.click(lines[(s.i+2)%songs.length],1500);await h.click('shut',700)},
+  async h=>{await h.click('out',900);await h.click('out-'+(s.out+1)%3,700);await h.click('out',1500);await h.click($('outs').querySelector('.t'),500)},
+  async h=>{if(favs.has(s.i))await h.click('next',700);if(favs.has(s.i)){favs.clear();paint()}await h.click('fav',1600)},
+  async h=>{do await h.click('mode',1300);while(s.mode)},
+  async h=>{await h.menu();await h.click('mStats',3000);await h.click($('stats').querySelector('[data-close]'),600)}
+];
+async function tour(i){
+  halt(); const id=run, h=hand(id); closeAll(); ptr.style.opacity=1; put();
+  try{for(;;){scene=i;rows.forEach((r,n)=>r.classList.toggle('now',n===i));await acts[i](h);await h.glide(()=>h.spot($('doc'),.6,.4));await h.wait(900);if(calm){halt();return}i=(i+1)%acts.length}}
+  catch(e){if(e!==STOP)throw e}
+}
+rows.forEach((r,i)=>r.onclick=()=>{hover=false;tour(i)});
+const enter=()=>{halt();rows.forEach(r=>r.classList.remove('now'))};
+mac.addEventListener('pointerenter',()=>{hover=true;enter()});
+mac.addEventListener('pointerleave',e=>{hover=false;resume(e.pointerType==='mouse'?1200:5000)});
+mac.addEventListener('focusin',()=>{if(busy())enter()}); mac.addEventListener('focusout',e=>{if(e.target.matches(':focus-visible')||!ptr.style.opacity||ptr.style.opacity==='0')resume(1200)});
+new IntersectionObserver(([e])=>{const v=e.isIntersecting;if(v===seen)return;seen=v;v?resume(500):halt()},{threshold:.4}).observe(mac);
+
+$('clock').textContent=(d=>d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))(new Date());
+paint(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
